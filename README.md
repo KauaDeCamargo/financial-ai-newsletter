@@ -1,10 +1,12 @@
 # Newsletter Financeiro AI
 
-Projeto simples que gera e envia uma newsletter financeira em português (Brasil) usando um agente baseado em LangChain.
+Gera uma newsletter financeira em português (Brasil) usando LangChain e Tavily. O envio é bloqueado por padrão: o rascunho precisa passar por validações locais e receber a opção explícita `--send`.
 
 **Arquivos principais:**
 - `agent.py` — cria e executa o agente que gera a newsletter (usa `prompts/newsletter.md`).
-- `email_tool.py` — ferramenta que envia e-mails via SMTP usando variáveis de ambiente.
+- `newsletter.py` — valida seções, placeholders, links e fontes antes do envio.
+- `email_tool.py` — envia e-mails HTML/texto via SMTP com TLS e destinatários em BCC.
+- `config.py` — carrega e valida as variáveis de ambiente.
 - `prompts/newsletter.md` — prompt do sistema com o formato e regras da newsletter.
 - `.env.example` — variáveis de ambiente necessárias para integração com APIs.
 - `requirements.txt` — dependências do projeto (preencher conforme seu ambiente).
@@ -21,7 +23,7 @@ O agente consulta fontes (via TavilySearch), gera uma newsletter no formato pron
 
 No Windows PowerShell:
 
-```powershell
+```bash
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -29,7 +31,6 @@ pip install -r requirements.txt
 pip install python-dotenv langchain openai
 ```
 
-Preencha `requirements.txt` com as dependências do seu ambiente antes de instalar.
 
 **Configuração (.env)**
 Crie um arquivo `.env` (não comitar) com as variáveis necessárias. Exemplo mínimo baseado em `.env.example` e no uso do `email_tool.py`:
@@ -47,13 +48,25 @@ Observação: para Gmail é recomendável usar uma senha de app (App Password).
 **Uso**
 1. Ative o ambiente e instale dependências.
 2. Preencha `.env` com as chaves/API e credenciais.
-3. Execute o agente:
+3. Gere e revise o rascunho (não envia e-mail):
 
-```powershell
-python agent.py
+```bash
+python agent.py --output newsletter.md
 ```
 
-O `agent.py` carrega o prompt do sistema em [prompts/newsletter.md](prompts/newsletter.md), gera a newsletter e, no fluxo atual, tenta enviar um e-mail de teste para o endereço indicado no `agent.py`.
+4. Após revisar o rascunho e as fontes, envie para os destinatários de `RECIPIENTS`:
+
+```bash
+python agent.py --send
+```
+
+Para substituir a lista configurada pontualmente:
+
+```bash
+python agent.py --send --to destinatario@example.com
+```
+
+O envio só acontece se as verificações de formato passarem. Essas verificações não substituem uma revisão humana da precisão dos dados financeiros.
 
 **Sobre o prompt**
 O arquivo [prompts/newsletter.md](prompts/newsletter.md) define o formato obrigatório da newsletter (seções, estilo, validações e regras de citação). O agente foi configurado para gerar saída já pronta para envio.
@@ -67,8 +80,7 @@ O arquivo [prompts/newsletter.md](prompts/newsletter.md) define o formato obriga
 Melhorias sugeridas:
 - Popular `requirements.txt` com as versões testadas.
 - Adicionar testes unitários e de integração para envio de e-mail.
-- Criar logging e modo de dry-run (apenas gerar sem enviar).
+- Criar uma etapa de fact-check automatizado contra provedores de cotações.
 
 ---
 Para detalhes do código, veja `agent.py` e `email_tool.py`.
-
